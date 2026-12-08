@@ -3,7 +3,8 @@ classdef ABFAdapterTest < matlab.unittest.TestCase
 %
 %   data/tiny_episodic.abf is an ABF 1.3 file that data/make_test_abf.py
 %   writes with pyabf: 3 sweeps of 50 samples at 10 kHz on one channel in
-%   mV, where sample i of sweep s is 50 * s + i - 70.
+%   mV, where sample i of sweep s is 50 * s + i - 70. The file starts on
+%   3 February 2001 at 01:00:00.
 %
 %   Run tests:
 %       runtests('ABFAdapterTest')
@@ -23,7 +24,8 @@ classdef ABFAdapterTest < matlab.unittest.TestCase
             testCase.verifyEqual(data.SamplingRate, 10000, 'RelTol', 1e-6)
             testCase.verifyEqual(data.ChannelUnits, "mV")
             testCase.verifyNumElements(data.ChannelNames, 1)
-            testCase.verifyClass(data.StartTime, 'datetime')
+            testCase.verifyEqual(data.StartTime, datetime(2001, 2, 3, 1, 0, 0))
+            testCase.verifyTrue(isscalar(data))
             testCase.verifyTrue(isstruct(data.Header))
         end
 
@@ -35,6 +37,7 @@ classdef ABFAdapterTest < matlab.unittest.TestCase
             testCase.verifyEqual(data.SweepCount, 3)
             testCase.verifyEqual(data.ChannelUnits, "mV")
             testCase.verifyEqual(data.ClampMode, "current")
+            testCase.verifyEqual(data.StartTime, datetime(2001, 2, 3, 1, 0, 0))
         end
     end
 end

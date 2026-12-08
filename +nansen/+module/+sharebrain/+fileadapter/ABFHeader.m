@@ -17,7 +17,8 @@ classdef ABFHeader < nansen.dataio.FileAdapter
 %                         time zone; NaT when the header records no date
 %       ClampMode       - "current" when the first channel is in volts,
 %                         "voltage" when it is in amperes, otherwise ""
-%       Header          - The header struct returned by abfload
+%       Header          - The header struct returned by abfload, with the
+%                         start date lFileStartDate added for ABF 1 files
 %
 %   Use it for table variables and checks that need the layout of a
 %   recording, which is far cheaper than reading the samples with
@@ -36,6 +37,8 @@ classdef ABFHeader < nansen.dataio.FileAdapter
     methods (Access = protected)
         function data = readData(obj, varargin)
             [~, ~, header] = abfload(obj.Filename, 'info');
+            header = nansen.module.sharebrain.fileadapter.ABFHeader.addAbf1StartDate( ...
+                header, obj.Filename);
             data = nansen.module.sharebrain.fileadapter.ABFHeader.summarizeHeader(header);
         end
     end
@@ -69,6 +72,31 @@ classdef ABFHeader < nansen.dataio.FileAdapter
                 'Header', header);
         end
     end
+
+    methods (Static, Hidden)
+        function header = addAbf1StartDate(header, filePath)
+        %addAbf1StartDate Add lFileStartDate, which abfload leaves out for ABF 1 files
+        %   abfload reads the start date of ABF 2 files (uFileStartDate)
+        %   but not that of ABF 1 files, which is the 32-bit integer at
+        %   byte 20 of the file, as yyyymmdd or, in old files, yymmdd.
+            if isfield(header, 'uFileStartDate') || isfield(header, 'lFileStartDate')
+                return
+            end
+            fileID = fopen(filePath, 'r', 'ieee-le');
+            if fileID == -1
+                return
+            end
+            closeFile = onCleanup(@() fclose(fileID));
+            signature = fread(fileID, [1, 4], '*char');
+            if ~isequal(signature, 'ABF ') || fseek(fileID, 20, 'bof') ~= 0
+                return
+            end
+            startDate = fread(fileID, 1, 'int32');
+            if isscalar(startDate)
+                header.lFileStartDate = double(startDate);
+            end
+        end
+    end
 end
 
 function value = startTime(header)
@@ -79,8 +107,20 @@ function value = startTime(header)
     if isempty(dateNumber) || dateNumber <= 0
         return
     end
-    dateText = sprintf('%08d', round(dateNumber));
-    value = datetime(dateText, 'InputFormat', 'yyyyMMdd');
+    dateNumber = round(dateNumber);
+    if dateNumber < 1e6
+        % Old ABF 1 files give the year with two digits
+        century = 20000000;
+        if dateNumber >= 800000
+            century = 19000000;
+        end
+        dateNumber = dateNumber + century;
+    end
+    try
+        value = datetime(sprintf('%08d', dateNumber), 'InputFormat', 'yyyyMMdd');
+    catch
+        return % Not a date
+    end
 
     secondsOfDay = 0;
     milliseconds = firstField(header, "uFileStartTimeMS");
