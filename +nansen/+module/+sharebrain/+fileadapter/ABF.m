@@ -11,6 +11,8 @@ classdef ABF < nansen.dataio.FileAdapter
 %       SamplingRate - Samples per second of each channel
 %       ChannelNames - 1 x channels string with the names of the channels
 %       ChannelUnits - 1 x channels string with the units of the channels
+%       StartTime    - Date and time the acquisition started, without a
+%                      time zone; NaT when the header records no date
 %       Header       - The header struct returned by abfload
 %
 %   The file is read by abfload, written by Harald Hentschke and Forrest
@@ -36,6 +38,7 @@ classdef ABF < nansen.dataio.FileAdapter
                 'SamplingRate', 1e6 / samplingIntervalMicroseconds, ...
                 'ChannelNames', reshape(strtrim(string(header.recChNames)), 1, []), ...
                 'ChannelUnits', reshape(strtrim(string(header.recChUnits)), 1, []), ...
+                'StartTime', nansen.module.sharebrain.fileadapter.ABFHeader.summarizeHeader(header).StartTime, ...
                 'Header', header);
         end
     end
