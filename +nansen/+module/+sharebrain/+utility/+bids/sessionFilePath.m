@@ -22,7 +22,9 @@ function filePath = sessionFilePath(sessionObject, namingFcn, options)
 %   FCN(sessionObject) of that folder, for a project that groups its files,
 %   for example by figure.
 %
-%   The folder is not created, and the file need not exist.
+%   The file need not exist. The session's folder is created when it
+%   does not exist and the data location can be written to; a subfolder
+%   from SubfolderFcn is not created.
 %
 %   Example: Use it as the output path of NWB conversions
 %       pathFcn = @(s) nansen.module.sharebrain.utility.bids.sessionFilePath( ...
@@ -47,7 +49,10 @@ function filePath = sessionFilePath(sessionObject, namingFcn, options)
     if options.Folder == "root"
         folderPath = string(sessionObject.getDataLocationRootDir(char(options.DataLocation)));
     else
-        folderPath = string(sessionObject.getSessionFolder(char(options.DataLocation)));
+        % 'create' because getSessionFolder errors for a session folder
+        % that does not exist, which is the case before the first file
+        % of a session is written
+        folderPath = string(sessionObject.getSessionFolder(char(options.DataLocation), 'create'));
     end
 
     if ~isempty(options.SubfolderFcn)
