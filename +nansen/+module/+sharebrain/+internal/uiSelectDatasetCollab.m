@@ -12,20 +12,24 @@ function collabInfo = uiSelectDatasetCollab(project)
         project (1,1) nansen.config.project.Project = nansen.getCurrentProject()
     end
     
-    collab_info = nansen.module.sharebrain.internal.dsc.listDatasetCollabs();
+    collabs = nansen.module.sharebrain.internal.dsc.listDatasetCollabs();
 
-    % Parse description:
-    expression = '(?<=Dataset working title: ).+?(?=\n)';
-    datasetTitles = regexp([collab_info.description], expression, 'match', 'once')';
+    % Every label is different, so the selected label names one collab
+    labels = nansen.module.sharebrain.internal.datasetCollabLabels(collabs);
 
-    selection = uim.dialog.searchSelectDlg(cellstr(datasetTitles), 'Select a Dataset');
+    selection = uim.dialog.searchSelectDlg(cellstr(labels), 'Select a Dataset');
     
     if isempty(selection)
         error('SHAREbrain:CollabInfo:SelectionCanceled', 'No dataset collab was selected.')
     end
 
-    isSelection = strcmp(datasetTitles, selection);
-    collabInfo = collab_info(isSelection);
+    isSelection = labels == string(selection);
+    if nnz(isSelection) ~= 1
+        error('SHAREbrain:CollabInfo:AmbiguousSelection', ...
+            'The selection "%s" matches %d dataset collabs instead of one.', ...
+            strjoin(string(selection), ", "), nnz(isSelection))
+    end
+    collabInfo = collabs(isSelection);
 
     filePath = nansen.module.sharebrain.internal.getCollabInfoFilepath(project);
     utility.filewrite(filePath, jsonencode(collabInfo))
