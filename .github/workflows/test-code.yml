@@ -55,7 +55,18 @@ jobs:
         with:
           command: |
             nansenFolder = fullfile(pwd, ".nansen");
-            matbox.installRequirements(nansenFolder, "AgreeToLicenses", true);
+            % File Exchange downloads time out after 5 s now and then, so
+            % the install is tried up to 3 times
+            for attempt = 1:3
+                try
+                    matbox.installRequirements(nansenFolder, "AgreeToLicenses", true);
+                    break
+                catch ME
+                    if attempt == 3; rethrow(ME); end
+                    fprintf("Installing NANSEN's requirements failed (%s). Retrying.\n", ME.message);
+                    pause(10)
+                end
+            end
             addpath(genpath(fullfile(nansenFolder, "code")));
             addpath(genpath(fullfile(nansenFolder, "tests")));
             addpath(fullfile(pwd, "tools", "tasks"));
