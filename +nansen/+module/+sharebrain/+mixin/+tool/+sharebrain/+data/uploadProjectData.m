@@ -1,5 +1,16 @@
-function uploadData(options)
-% uploadData - Upload data from the Processed folder to the DataProxy Bucket
+function uploadProjectData(options)
+%uploadProjectData - Upload a whole data location to the EBRAINS bucket
+%   uploadProjectData() uploads every file under the Processed data
+%   location of the current project to the data proxy bucket of the
+%   EBRAINS collab the project is linked to. Files already present in
+%   the bucket are skipped, and spaces in file names are replaced with
+%   underscores.
+%
+%   uploadProjectData(DataLocationName=NAME) uploads the data location
+%   NAME instead of Processed.
+%
+%   See also ebrains.bucket.uploadFile,
+%   nansen.module.sharebrain.internal.ensureCollabInfo
 
 %   Todo:
 %   [ ] Consider whether source data location can also be retrieved from 
@@ -11,17 +22,10 @@ function uploadData(options)
         options.DataLocationName (1,1) string = "Processed"
     end
 
-    import nansen.module.sharebrain.services.ebrains.uploadFileToBucket
 
     % Find the bucket name
-    project = nansen.getCurrentProject();
-    configFolder = project.getConfigurationFolder();
-    filePath = fullfile(configFolder, 'ebrains_collab_info.json');
-    if ~isfile(filePath)
-        nansen.module.sharebrain.internal.uiGetBucketId()
-    end
-    collabInfo = jsondecode( fileread(filePath));
-    bucketName = collabInfo.title;
+    collabInfo = nansen.module.sharebrain.internal.ensureCollabInfo();
+    bucketName = collabInfo.name;
 
     % List all files in the Data Location
     dlm = nansen.DataLocationModel;
@@ -39,7 +43,7 @@ function uploadData(options)
     else
         existingBucketFiles = string({bucketManifest.name})';
     end
-    expectedBucketFilenames = fullfile("data", strrep(localFiles, " ", "_"));   % NB: data is prepended in uploadFileToBucket
+    expectedBucketFilenames = fullfile("data", strrep(localFiles, " ", "_"));   % NB: must match the object names used below
     [~, diffIndices] = setdiff(expectedBucketFilenames, existingBucketFiles, 'stable');
     
     filesToUpload = localFiles(diffIndices);
@@ -58,7 +62,8 @@ function uploadData(options)
         absoluteLocalPath = fullfile(rootDataFolder, currentFilePath);
         filenameForBucket = strrep(currentFilePath, ' ', '_');
         
-        uploadFileToBucket(absoluteLocalPath, filenameForBucket, bucketName)
+        objectName = nansen.module.sharebrain.constants.BucketDataFolder + "/" + filenameForBucket;
+        ebrains.bucket.uploadFile(bucketName, objectName, absoluteLocalPath, DisplayMode="Command Window")
         waitbar(i/numel(filesToUpload), h, sprintf('Uploaded %d/%d files', i, numel(filesToUpload)))
     end
 
