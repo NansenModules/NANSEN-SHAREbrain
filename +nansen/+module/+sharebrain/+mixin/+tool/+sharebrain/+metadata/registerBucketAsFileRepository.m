@@ -8,7 +8,7 @@ function registerBucketAsFileRepository()
 %   A dataset version that already has a repository is left
 %   untouched.
 %
-%   See also syncSubjectsToKnowledgeGraph,
+%   See also uploadCollectionToKnowledgeGraph,
 %   nansen.module.sharebrain.metadata.getKGCollabSpace
     
     % Todo : 

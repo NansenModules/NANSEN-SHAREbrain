@@ -16,7 +16,7 @@ function uploadCollectionToKnowledgeGraph(collection, options)
 %   uploadCollectionToKnowledgeGraph(..., KGSpace=SPACE) writes to SPACE
 %   rather than the space of the linked collab.
 %
-%   See also syncSubjectsToKnowledgeGraph,
+%   See also nansen.module.sharebrain.metadata.createSubjects,
 %   nansen.module.sharebrain.metadata.getOpenMINDSCollection
 
     arguments
@@ -50,8 +50,11 @@ function uploadCollectionToKnowledgeGraph(collection, options)
             if options.UpdateIfExists
                 try
                     kgsave(instances{i}, "space", options.KGSpace)
-                catch
-                    keyboard
+                catch cause
+                    ME = MException('SHAREbrain:KnowledgeGraph:SaveFailed', ...
+                        'Saving the instance "%s" to the Knowledge Graph space "%s" failed.', ...
+                        instances{i}.id, options.KGSpace);
+                    throw(ME.addCause(cause))
                 end
             else
                 continue
