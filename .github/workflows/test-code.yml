@@ -32,16 +32,17 @@ jobs:
         with:
           repository: VervaekeLab/NANSEN
           ref: ${{ env.NANSEN_REF }}
-          path: .nansen
+          path: deps/nansen
 
+      # MatNWB reads its version with ver("matnwb"), so its folder must be named matnwb
       - name: Check out MatNWB
         uses: actions/checkout@v4
         with:
           repository: NeurodataWithoutBorders/matnwb
-          path: .matnwb
+          path: deps/matnwb
 
       - name: Install Neo for the Neo file adapters
-        run: python3 -m pip install --user neo nixio quantities
+        run: python3 -m pip install --user neo nixio quantities scipy
 
       - name: Start virtual display server
         run: |
@@ -63,7 +64,7 @@ jobs:
         uses: matlab-actions/run-command@v2
         with:
           command: |
-            nansenFolder = fullfile(pwd, ".nansen");
+            nansenFolder = fullfile(pwd, "deps", "nansen");
             % NANSEN keeps its add-ons below userpath, which is empty on
             % the runner
             userFolder = tempname; mkdir(userFolder); userpath(userFolder);
@@ -81,7 +82,7 @@ jobs:
             end
             addpath(genpath(fullfile(nansenFolder, "code")));
             addpath(genpath(fullfile(nansenFolder, "tests")));
-            addpath(fullfile(pwd, ".matnwb"));
+            addpath(fullfile(pwd, "deps", "matnwb"));
             addpath(fullfile(pwd, "tools", "tasks"));
             results = testToolbox();
             assertSuccess(results);
