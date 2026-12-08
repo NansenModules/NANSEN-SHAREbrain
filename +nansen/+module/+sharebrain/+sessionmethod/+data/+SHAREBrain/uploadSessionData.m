@@ -54,8 +54,10 @@ function varargout = uploadSessionData(sessionObject, varargin)
 
     params.Alternative = dlm.DataLocationNames{1}; % Set a default value.
 
-    % Parse name-value pairs from function input and update parameters
-    params = utility.parsenvpairs(params, [], varargin);
+    % Parse name-value pairs from function input and update parameters.
+    % The 1 accepts every value: the default validation refuses empty
+    % values, which DataLocations, BucketFolder and Exclude are by default
+    params = utility.parsenvpairs(params, 1, varargin);
 
 % % % % % % % % % % % % % % CUSTOM CODE BLOCK % % % % % % % % % % % % % %
 
