@@ -21,7 +21,7 @@ classdef DependencyManifestTest < matlab.unittest.TestCase
 
     methods (Test)
         function testNansenReadsManifest(testCase)
-            testCase.assumeEqual(exist('nansen.internal.dependencies.readManifest', 'file'), 2, ...
+            testCase.assumeNotEmpty(which('nansen.internal.dependencies.readManifest'), ...
                 'This NANSEN version does not read dependency manifests.')
 
             dependencies = nansen.internal.dependencies.readManifest(testCase.ManifestPath);
@@ -32,11 +32,15 @@ classdef DependencyManifestTest < matlab.unittest.TestCase
         end
 
         function testIdsDoNotClashWithOtherManifests(testCase)
-            testCase.assumeEqual(exist('nansen.internal.dependencies.resolveDependencyIds', 'file'), 2, ...
+            testCase.assumeNotEmpty(which('nansen.internal.dependencies.resolveDependencyIds'), ...
                 'This NANSEN version does not resolve dependency ids.')
-            manifest = jsondecode(fileread(testCase.ManifestPath));
-            ids = string({manifest.dependencies.id});
-            ids = ids(ids ~= "");
+            entries = testCase.readEntries();
+            ids = strings(1, 0);
+            for i = 1:numel(entries)
+                if isfield(entries{i}, 'id')
+                    ids(end+1) = string(entries{i}.id); %#ok<AGROW>
+                end
+            end
 
             dependencies = nansen.internal.dependencies.resolveDependencyIds(ids);
 
@@ -44,15 +48,30 @@ classdef DependencyManifestTest < matlab.unittest.TestCase
         end
 
         function testRequirementsTxtListsManifestSources(testCase)
-            manifest = jsondecode(fileread(testCase.ManifestPath));
-            entries = manifest.dependencies;
-            isToolbox = string({entries.dependencyType}) == "community-toolbox";
-            sources = string({entries(isToolbox).source});
+            entries = testCase.readEntries();
+            sources = strings(1, 0);
+            for i = 1:numel(entries)
+                if entries{i}.dependencyType == "community-toolbox"
+                    sources(end+1) = string(entries{i}.source); %#ok<AGROW>
+                end
+            end
 
             lines = strtrim(splitlines(string(fileread(fullfile(testCase.RootFolder, "requirements.txt")))));
             lines = lines(lines ~= "" & ~startsWith(lines, "#"));
 
             testCase.verifyEqual(sort(lines(:)), sort(sources(:)))
+        end
+    end
+
+    methods (Access = private)
+        function entries = readEntries(testCase)
+        % The dependency entries as a cell array: jsondecode gives a cell
+        % array when the entries have different fields
+            manifest = jsondecode(fileread(testCase.ManifestPath));
+            entries = manifest.dependencies;
+            if isstruct(entries)
+                entries = num2cell(entries);
+            end
         end
     end
 end
