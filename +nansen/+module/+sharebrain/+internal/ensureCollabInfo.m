@@ -13,19 +13,17 @@ function collabInfo = ensureCollabInfo(project)
 %   this module addresses both the bucket and the Knowledge Graph space
 %   by the name.
 %
-%   See also uiSelectDataSharingCollabInfo, getCollabNameFromProject,
+%   See also uiSelectDatasetCollab, getCollabNameFromProject,
 %   nansen.getCurrentProject
 
     arguments
         project = nansen.getCurrentProject()
     end
 
-    configFolder = project.getConfigurationFolder();
-    filePath = nansen.module.sharebrain.internal.getCollabInfoFilePath(configFolder);
+    filePath = nansen.module.sharebrain.internal.getCollabInfoFilepath(project);
 
     if ~isfile(filePath)
-        nansen.module.sharebrain.internal.uiSelectDataSharingCollabInfo(...
-            "TargetFolder", configFolder)
+        nansen.module.sharebrain.internal.uiSelectDatasetCollab(project);
     end
 
     collabInfo = jsondecode( fileread(filePath) );

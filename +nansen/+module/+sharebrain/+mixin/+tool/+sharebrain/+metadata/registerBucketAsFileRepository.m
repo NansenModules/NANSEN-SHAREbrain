@@ -24,7 +24,7 @@ function registerBucketAsFileRepository()
     if isempty(dsv.repository)
         repo = openminds.core.FileRepository();
         repo.name = sprintf('bucket/%s', collabName);
-        repo.IRI = nansen.module.sharebrain.constant.DataProxyBaseUrl() + ...
+        repo.IRI = nansen.module.sharebrain.constants.DataProxyBaseUrl + ...
             sprintf("buckets/%s", collabName);
         repo.type = "Swift";
         dsv.repository = repo;

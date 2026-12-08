@@ -5,7 +5,7 @@ function varargout = uploadSessionData(sessionObject, varargin)
 %   bucket of the EBRAINS collab the current project is linked to.
 %   Spaces in file names are replaced with underscores.
 %
-%   See also nansen.module.sharebrain.services.ebrains.uploadFileToBucket,
+%   See also ebrains.bucket.uploadFile,
 %   nansen.module.sharebrain.internal.ensureCollabInfo
 
 
@@ -62,7 +62,6 @@ function varargout = uploadSessionData(sessionObject, varargin)
     % Get data locations, make a list of available roots, let user select
     % which one to use and then apply that data location to all sessions
     
-    import nansen.module.sharebrain.services.ebrains.uploadFileToBucket
 
     collabInfo = nansen.module.sharebrain.internal.ensureCollabInfo();
     bucketName = collabInfo.name;
@@ -88,7 +87,8 @@ function varargout = uploadSessionData(sessionObject, varargin)
         if contains(localFilePath, rootDataFolder)
             bucketFilePath = strrep(localFilePath, rootDataFolder, '');
             bucketFilePath = strrep(bucketFilePath, ' ', '_');
-            uploadFileToBucket(localFilePath, bucketFilePath, bucketName)
+            objectName = nansen.module.sharebrain.constants.BucketDataFolder + "/" + bucketFilePath;
+            ebrains.bucket.uploadFile(bucketName, objectName, localFilePath)
         end
     end
     

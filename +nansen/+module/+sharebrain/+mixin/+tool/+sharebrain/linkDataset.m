@@ -11,10 +11,7 @@ function linkDataset()
 %   See also openDataSharingCollab,
 %   nansen.module.sharebrain.internal.ensureCollabInfo
 
-    project = nansen.getCurrentProject();
-    configFolder = project.getConfigurationFolder();
-
-    filePath = nansen.module.sharebrain.internal.getCollabInfoFilePath(configFolder);
+    filePath = nansen.module.sharebrain.internal.getCollabInfoFilepath();
 
     if isfile(filePath)
         title = 'Reset dataset?';
@@ -29,6 +26,5 @@ function linkDataset()
         end
     end
 
-    nansen.module.sharebrain.internal.uiSelectDataSharingCollabInfo(...
-        "TargetFolder", configFolder)
+    nansen.module.sharebrain.internal.uiSelectDatasetCollab();
 end

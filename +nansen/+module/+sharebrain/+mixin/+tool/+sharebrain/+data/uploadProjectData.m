@@ -9,7 +9,7 @@ function uploadProjectData(options)
 %   uploadProjectData(DataLocationName=NAME) uploads the data location
 %   NAME instead of Processed.
 %
-%   See also nansen.module.sharebrain.services.ebrains.uploadFileToBucket,
+%   See also ebrains.bucket.uploadFile,
 %   nansen.module.sharebrain.internal.ensureCollabInfo
 
 %   Todo:
@@ -22,7 +22,6 @@ function uploadProjectData(options)
         options.DataLocationName (1,1) string = "Processed"
     end
 
-    import nansen.module.sharebrain.services.ebrains.uploadFileToBucket
 
     % Find the bucket name
     collabInfo = nansen.module.sharebrain.internal.ensureCollabInfo();
@@ -44,7 +43,7 @@ function uploadProjectData(options)
     else
         existingBucketFiles = string({bucketManifest.name})';
     end
-    expectedBucketFilenames = fullfile("data", strrep(localFiles, " ", "_"));   % NB: data is prepended in uploadFileToBucket
+    expectedBucketFilenames = fullfile("data", strrep(localFiles, " ", "_"));   % NB: must match the object names used below
     [~, diffIndices] = setdiff(expectedBucketFilenames, existingBucketFiles, 'stable');
     
     filesToUpload = localFiles(diffIndices);
@@ -63,7 +62,8 @@ function uploadProjectData(options)
         absoluteLocalPath = fullfile(rootDataFolder, currentFilePath);
         filenameForBucket = strrep(currentFilePath, ' ', '_');
         
-        uploadFileToBucket(absoluteLocalPath, filenameForBucket, bucketName)
+        objectName = nansen.module.sharebrain.constants.BucketDataFolder + "/" + filenameForBucket;
+        ebrains.bucket.uploadFile(bucketName, objectName, absoluteLocalPath, DisplayMode="Command Window")
         waitbar(i/numel(filesToUpload), h, sprintf('Uploaded %d/%d files', i, numel(filesToUpload)))
     end
 
