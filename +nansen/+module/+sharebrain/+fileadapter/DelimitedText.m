@@ -22,7 +22,9 @@ classdef DelimitedText < nansen.dataio.FileAdapter
 
     methods (Access = protected)
         function data = readData(obj, varargin)
-            data = readtable(obj.Filename, 'CommentStyle', '#');
+            % FileType because readtable only takes .txt, .dat and .csv
+            % files for text by their extension
+            data = readtable(obj.Filename, 'FileType', 'text', 'CommentStyle', '#');
             header = readCommentHeader(obj.Filename);
             if ~isempty(header)
                 data.Properties.Description = strjoin(header, newline);
