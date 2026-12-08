@@ -1,0 +1,59 @@
+{
+  "_schema_id": "https://raw.githubusercontent.com/VervaekeLab/NANSEN/dev/schemas/dependencies.nansen.json",
+  "_schema_version": "1.0",
+  "_type": "NANSEN Dependency Manifest",
+  "scope": "module",
+  "scopeId": "nansen.module.sharebrain",
+  "dependencies": [
+    {
+      "name": "EBRAINS Services Toolbox",
+      "id": "ebrains",
+      "dependencyType": "community-toolbox",
+      "requirementLevel": "required",
+      "source": "fex://182284-ebrains-services-toolbox",
+      "docsSource": "https://github.com/ehennestad/EBRAINS-MATLAB",
+      "description": "MATLAB clients for the EBRAINS Data Proxy buckets, Collaboratory and Knowledge Graph",
+      "reason": "Uploads to and downloads from the collab bucket, and looks up data sharing collabs",
+      "installCheck": "ebrains.bucket.uploadFile"
+    },
+    {
+      "name": "openMINDS Metadata Models for MATLAB",
+      "id": "openminds",
+      "dependencyType": "community-toolbox",
+      "requirementLevel": "required",
+      "source": "fex://134212-openminds-metadata-models-for-matlab",
+      "docsSource": "https://github.com/openMetadataInitiative/openMINDS_MATLAB",
+      "description": "openMINDS metadata types and collections in MATLAB",
+      "reason": "Builds the subject, file repository and dataset metadata for the Knowledge Graph",
+      "installCheck": "openminds.Collection"
+    },
+    {
+      "name": "openMINDS KG Sync Toolbox",
+      "id": "omkg",
+      "dependencyType": "community-toolbox",
+      "requirementLevel": "required",
+      "source": "fex://182309-openminds-kg-sync-toolbox",
+      "docsSource": "https://github.com/ehennestad/openminds-kg-sync",
+      "description": "Saves, pulls and deletes openMINDS instances in the EBRAINS Knowledge Graph",
+      "reason": "Writes the dataset's metadata to the collab's Knowledge Graph space",
+      "installCheck": "kgsave"
+    },
+    {
+      "name": "Neurodata Without Borders",
+      "id": "matnwb",
+      "dependencyType": "community-toolbox",
+      "requirementLevel": "optional",
+      "source": "https://github.com/ehennestad/matnwb",
+      "docsSource": "https://matnwb.readthedocs.io/en/latest/",
+      "description": "MATLAB interface for reading and writing NWB files",
+      "reason": "Needed by the NWB file adapter",
+      "installCheck": "nwbRead"
+    },
+    {
+      "name": "Image Processing Toolbox",
+      "dependencyType": "mathworks-product",
+      "requirementLevel": "optional",
+      "reason": "Needed by the NIfTI file adapter"
+    }
+  ]
+}

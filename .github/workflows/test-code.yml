@@ -1,0 +1,95 @@
+name: Test code
+
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - '*md'
+  pull_request:
+    paths-ignore:
+      - '*md'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # NANSEN ref to test against. The module needs nansen.dataio.RemoteFileSource
+  # from VervaekeLab/NANSEN#148; set this to main once that is merged.
+  NANSEN_REF: session-remote-file-download
+
+jobs:
+  test-code:
+    name: Run tests with code coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check out NANSEN
+        uses: actions/checkout@v4
+        with:
+          repository: VervaekeLab/NANSEN
+          ref: ${{ env.NANSEN_REF }}
+          path: deps/nansen
+
+      # MatNWB reads its version with ver("matnwb"), so its folder must be named matnwb
+      - name: Check out MatNWB
+        uses: actions/checkout@v4
+        with:
+          repository: NeurodataWithoutBorders/matnwb
+          path: deps/matnwb
+
+      - name: Install Neo for the Neo file adapters
+        run: python3 -m pip install --user neo nixio quantities scipy
+
+      - name: Start virtual display server
+        run: |
+          sudo apt-get install -y xvfb
+          Xvfb :99 &
+          echo "DISPLAY=:99" >> $GITHUB_ENV
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: latest
+          cache: true
+          products: Image_Processing_Toolbox
+
+      - name: Install MatBox
+        uses: ehennestad/matbox-actions/install-matbox@main
+
+      - name: Run tests
+        uses: matlab-actions/run-command@v2
+        with:
+          command: |
+            nansenFolder = fullfile(pwd, "deps", "nansen");
+            % NANSEN keeps its add-ons below userpath, which is empty on
+            % the runner
+            userFolder = tempname; mkdir(userFolder); userpath(userFolder);
+            % File Exchange downloads time out after 5 s now and then, so
+            % the install is tried up to 3 times
+            for attempt = 1:3
+                try
+                    matbox.installRequirements(nansenFolder, "AgreeToLicenses", true);
+                    break
+                catch ME
+                    if attempt == 3; rethrow(ME); end
+                    fprintf("Installing NANSEN's requirements failed (%s). Retrying.\n", ME.message);
+                    pause(10)
+                end
+            end
+            addpath(genpath(fullfile(nansenFolder, "code")));
+            addpath(genpath(fullfile(nansenFolder, "tests")));
+            addpath(fullfile(pwd, "deps", "matnwb"));
+            addpath(fullfile(pwd, "tools", "tasks"));
+            results = testToolbox();
+            assertSuccess(results);
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: reports

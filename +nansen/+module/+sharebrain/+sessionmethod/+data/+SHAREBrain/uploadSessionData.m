@@ -66,7 +66,6 @@ function varargout = uploadSessionData(sessionObject, varargin)
 
     collabInfo = nansen.module.sharebrain.internal.ensureCollabInfo();
     bucketName = collabInfo.name;
-    dataFolder = nansen.module.sharebrain.constants.BucketDataFolder;
 
     dataLocationNames = string(params.DataLocations);
     if isempty(dataLocationNames)
@@ -79,25 +78,17 @@ function varargout = uploadSessionData(sessionObject, varargin)
 
         localFiles = string(recursiveDir(char(sessionFolder), ...
             'Type', 'file', 'OutputType', 'FilePath'));
-        localFiles = reshape(localFiles, [], 1);
-        relativeToSession = relativePath(localFiles, sessionFolder);
-
-        isExcluded = matchesAny(relativeToSession, string(params.Exclude));
-        localFiles = localFiles(~isExcluded);
-        relativeToSession = relativeToSession(~isExcluded);
-
-        if strlength(string(params.BucketFolder)) == 0
-            bucketPaths = relativePath(localFiles, rootFolder);
-        else
-            bucketFolder = expandFolderPattern(string(params.BucketFolder), ...
-                sessionObject, dataLocationName);
-            bucketPaths = bucketFolder + "/" + relativeToSession;
-        end
-        objectNames = dataFolder + "/" + strrep(strrep(bucketPaths, "\", "/"), " ", "_");
+        [localFiles, objectNames] = nansen.module.sharebrain.internal.bucketObjectNames( ...
+            localFiles, sessionFolder, rootFolder, ...
+            BucketFolder=string(params.BucketFolder), ...
+            Exclude=string(params.Exclude), ...
+            SubjectID=string(sessionObject.subjectID), ...
+            SessionID=string(sessionObject.sessionID), ...
+            DataLocation=dataLocationName);
 
         if params.SkipExisting && ~isempty(objectNames)
             isUploaded = isInBucket(bucketName, objectNames, localFiles, ...
-                commonPrefix(objectNames));
+                nansen.module.sharebrain.internal.commonFolderPrefix(objectNames));
             localFiles = localFiles(~isUploaded);
             objectNames = objectNames(~isUploaded);
         end
@@ -134,53 +125,6 @@ function tf = isExcludedFromSharing(sessionObject)
     end
     if ~isempty(value) && (islogical(value) || isnumeric(value))
         tf = ~logical(value(1));
-    end
-end
-
-function paths = relativePath(filePaths, folderPath)
-%relativePath Paths below folderPath, without a leading separator
-    folderPath = strip(folderPath, "right", filesep);
-    paths = extractAfter(filePaths, strlength(folderPath));
-    paths = strip(paths, "left", filesep);
-    paths = strrep(paths, "\", "/");
-end
-
-function tf = matchesAny(paths, patterns)
-%matchesAny True for each path matching one of the wildcard patterns
-    tf = false(size(paths));
-    for pattern = reshape(patterns, 1, [])
-        expression = "^" + regexptranslate('wildcard', pattern) + "$";
-        tf = tf | ~cellfun(@isempty, regexp(cellstr(paths), expression, 'once'));
-        % A pattern without a folder also matches the file name alone
-        if ~contains(pattern, "/")
-            [~, names, extensions] = fileparts(paths);
-            tf = tf | ~cellfun(@isempty, ...
-                regexp(cellstr(names + extensions), expression, 'once'));
-        end
-    end
-end
-
-function folder = expandFolderPattern(pattern, sessionObject, dataLocationName)
-%expandFolderPattern Replace the session placeholders of a folder pattern
-    folder = replace(pattern, ...
-        ["{subjectID}", "{sessionID}", "{dataLocation}"], ...
-        [string(sessionObject.subjectID), string(sessionObject.sessionID), dataLocationName]);
-    folder = strip(strrep(folder, "\", "/"), "/");
-end
-
-function prefix = commonPrefix(names)
-%commonPrefix Longest folder path all names start with, ending in "/"
-    prefix = names(1);
-    for name = reshape(names(2:end), 1, [])
-        while ~startsWith(name, prefix)
-            prefix = extractBefore(prefix, strlength(prefix));
-        end
-    end
-    slashIndex = strfind(prefix, "/");
-    if isempty(slashIndex)
-        prefix = "";
-    else
-        prefix = extractBefore(prefix, slashIndex(end) + 1);
     end
 end
 

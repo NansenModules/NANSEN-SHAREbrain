@@ -167,8 +167,8 @@ classdef FileAdapterTest < matlab.unittest.TestCase
             end
             python = string(pyenv().Executable);
             testCase.assumeNotEmpty(char(python), 'No Python is set up for MATLAB.')
-            [status, ~] = system(sprintf('"%s" -c "import neo, quantities"', python));
-            testCase.assumeEqual(status, 0, 'Neo is not installed in the Python for MATLAB.')
+            [status, ~] = system(sprintf('"%s" -c "import neo, quantities, scipy"', python));
+            testCase.assumeEqual(status, 0, 'Neo or SciPy is not installed in the Python for MATLAB.')
 
             filePath = fullfile(testCase.Folder, fileName);
             scriptPath = fullfile(testCase.Folder, "write_block.py");
