@@ -4,6 +4,7 @@ classdef ABFHeaderTest < matlab.unittest.TestCase
 %   MATLAB cannot write ABF files, so these tests give
 %   ABFHeader.summarizeHeader the header structs that abfload returns for
 %   ABF 1 and ABF 2 files, made up with only the fields it reads.
+%   ABFAdapterTest reads a real ABF 1 file.
 %
 %   Run tests:
 %       runtests('ABFHeaderTest')
@@ -24,13 +25,13 @@ classdef ABFHeaderTest < matlab.unittest.TestCase
             testCase.verifyEqual(data.Header, header)
         end
 
-        function testAbf1HeaderWithPaddedCharNames(testCase)
-            % abfload gives ABF 1 channel names and units as a padded char
-            % matrix, and the start time in whole seconds
+        function testAbf1Header(testCase)
+            % abfload gives the start time of an ABF 1 file in seconds and
+            % no start date; the adapters add lFileStartDate from the file
             header = struct( ...
                 'si', 100, ...
-                'recChNames', ['Vm  '; 'Im  '], ...
-                'recChUnits', ['pA'; 'mV'], ...
+                'recChNames', {{'Vm'; 'Im'}}, ...
+                'recChUnits', {{'pA'; 'mV'}}, ...
                 'lActualEpisodes', 0, ...
                 'lFileStartDate', 20010203, ...
                 'lFileStartTime', 3600);
@@ -42,6 +43,39 @@ classdef ABFHeaderTest < matlab.unittest.TestCase
             testCase.verifyEqual(data.ChannelUnits, ["pA", "mV"])
             testCase.verifyEqual(data.ClampMode, "voltage")
             testCase.verifyLessThan(abs(data.StartTime - datetime(2001, 2, 3, 1, 0, 0)), milliseconds(1))
+        end
+
+        function testPaddedCharNamesAreTrimmed(testCase)
+            header = abf2Header();
+            header.recChNames = ['Vm  '; 'Im  '];
+            header.recChUnits = ['pA'; 'mV'];
+
+            data = nansen.module.sharebrain.fileadapter.ABFHeader.summarizeHeader(header);
+
+            testCase.verifyEqual(data.ChannelNames, ["Vm", "Im"])
+            testCase.verifyEqual(data.ChannelUnits, ["pA", "mV"])
+        end
+
+        function testAbf1DateWithTwoDigitYear(testCase)
+            header = struct('si', 100, 'recChNames', {{'Vm'}}, 'recChUnits', {{'mV'}});
+            dates = [990203, 10203];
+            expected = [datetime(1999, 2, 3), datetime(2001, 2, 3)];
+            for i = 1:numel(dates)
+                header.lFileStartDate = dates(i);
+
+                data = nansen.module.sharebrain.fileadapter.ABFHeader.summarizeHeader(header);
+
+                testCase.verifyEqual(data.StartTime, expected(i))
+            end
+        end
+
+        function testNumberThatIsNoDateGivesNaT(testCase)
+            header = abf2Header();
+            header.uFileStartDate = 20159999;
+
+            data = nansen.module.sharebrain.fileadapter.ABFHeader.summarizeHeader(header);
+
+            testCase.verifyTrue(isnat(data.StartTime))
         end
 
         function testGapFreeRecordingHasOneSweepAndNoStartTimes(testCase)

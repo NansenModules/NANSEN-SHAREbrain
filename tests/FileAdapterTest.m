@@ -32,6 +32,17 @@ classdef FileAdapterTest < matlab.unittest.TestCase
             testCase.verifyEqual(data.voltage, [-65.5; -64.25])
         end
 
+        function testDelimitedTextReadsTsv(testCase)
+            % readtable does not take .tsv for a text file by itself
+            filePath = fullfile(testCase.Folder, "trace.tsv");
+            writelines(["time" + char(9) + "voltage"; "0" + char(9) + "-65.5"; "0.1" + char(9) + "-64.25"], filePath)
+
+            data = nansen.module.sharebrain.fileadapter.DelimitedText(char(filePath)).load();
+
+            testCase.verifyEqual(data.Properties.VariableNames, {'time', 'voltage'})
+            testCase.verifyEqual(data.voltage, [-65.5; -64.25])
+        end
+
         function testDelimitedTextKeepsCommentHeader(testCase)
             filePath = fullfile(testCase.Folder, "trace_ch5_578.dat");
             writelines(["#"; "# DATE#17/09/2015 (5)"; "# STIMULUSDEF##" + char(9) + "Name" + char(9) + "Units"; ...

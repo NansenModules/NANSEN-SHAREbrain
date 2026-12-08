@@ -14,7 +14,9 @@ classdef EbrainsBucketSource < nansen.dataio.RemoteFileSource
 %       project.setRemoteFileSource("nansen.module.sharebrain.dataio.EbrainsBucketSource")
 %
 %   source = EbrainsBucketSource(rootPath, Downloader=FCN) downloads with
-%   FCN(bucketName, objectName, targetFile) instead.
+%   FCN(bucketName, objectName, targetFile) instead. targetFile is a
+%   temporary file next to the placeholder, which replaces the placeholder
+%   when FCN returns without an error.
 %
 %   See also nansen.dataio.RemoteFileSource,
 %   nansen.module.sharebrain.ebrains.writeBucketInfo
@@ -53,7 +55,20 @@ classdef EbrainsBucketSource < nansen.dataio.RemoteFileSource
 
             relativePath = extractAfter(string(filePath), strlength(cloneFolder) + 1);
             objectName = replace(relativePath, filesep, "/");
-            obj.Downloader(string(bucketInfo.bucket), objectName, string(filePath))
+
+            % The object is downloaded next to the placeholder and moved
+            % over it when it is complete, so that a download that fails
+            % halfway leaves the empty placeholder and not a partial file
+            % that would count as local
+            partialFile = string(filePath) + ".download";
+            cleanup = onCleanup(@() deleteIfFile(partialFile));
+            obj.Downloader(string(bucketInfo.bucket), objectName, partialFile)
+            if ~isfile(partialFile)
+                error('SHAREbrain:EbrainsBucketSource:DownloadFailed', ...
+                    'The download of "%s" from the bucket "%s" wrote no file.', ...
+                    objectName, string(bucketInfo.bucket))
+            end
+            movefile(partialFile, filePath, 'f')
         end
     end
 end
@@ -62,4 +77,10 @@ function downloadWithProgressInCommandWindow(bucketName, objectName, targetFile)
 % A dialog box would need a display, which a batch session or an agent
 % does not have
     ebrains.bucket.downloadFile(bucketName, objectName, targetFile, DisplayMode="Command Window")
+end
+
+function deleteIfFile(filePath)
+    if isfile(filePath)
+        delete(filePath)
+    end
 end

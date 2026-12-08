@@ -77,6 +77,30 @@ classdef EbrainsBucketSourceTest < matlab.unittest.TestCase
 
             testCase.verifyEqual(strtrim(string(fileread(filePath))), ...
                 "my-bucket shared-folder/sub/cell_1a.abf")
+            testCase.verifyFalse(isfile(filePath + ".download"))
+        end
+
+        function testFailedDownloadLeavesPlaceholder(testCase)
+            % A partial file with content would count as local
+            source = nansen.module.sharebrain.dataio.EbrainsBucketSource(testCase.CloneFolder, ...
+                Downloader=@writeHalfThenFail);
+            filePath = fullfile(testCase.CloneFolder, "shared-folder", "sub", "cell_1a.abf");
+
+            testCase.verifyError(@() source.download(filePath), 'Test:DownloadInterrupted')
+
+            testCase.verifyTrue(source.isOnlineOnly(filePath))
+            listing = dir(fileparts(filePath));
+            testCase.verifyEqual(string({listing(~[listing.isdir]).name}), "cell_1a.abf")
+        end
+
+        function testDownloadThatWritesNoFileErrors(testCase)
+            source = nansen.module.sharebrain.dataio.EbrainsBucketSource(testCase.CloneFolder, ...
+                Downloader=@(varargin) []);
+            filePath = fullfile(testCase.CloneFolder, "shared-folder", "sub", "cell_1a.abf");
+
+            testCase.verifyError(@() source.download(filePath), ...
+                'SHAREbrain:EbrainsBucketSource:DownloadFailed')
+            testCase.verifyTrue(source.isOnlineOnly(filePath))
         end
 
         function testDownloadOutsideCloneErrors(testCase)
@@ -97,6 +121,11 @@ end
 
 function writeRequestIntoTarget(bucketName, objectName, targetFile)
     writelines(bucketName + " " + objectName, targetFile)
+end
+
+function writeHalfThenFail(~, ~, targetFile)
+    writelines("half of the content", targetFile)
+    error('Test:DownloadInterrupted', 'The connection was lost.')
 end
 
 function createFile(filePath, content)

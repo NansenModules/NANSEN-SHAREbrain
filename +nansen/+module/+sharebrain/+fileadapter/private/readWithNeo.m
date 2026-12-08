@@ -27,9 +27,14 @@ function block = readWithNeo(filePath, fileFormat)
     matFile = string(tempname) + ".mat";
     cleanup = onCleanup(@() deleteIfFile(matFile));
 
-    command = sprintf('"%s" "%s" "%s" %s "%s"', pythonExecutable, helperScript, ...
-        filePath, fileFormat, matFile);
-    [status, output] = system(command);
+    parts = [pythonExecutable, helperScript, filePath, fileFormat, matFile];
+    command = strjoin(arrayfun(@quoteForShell, parts), " ");
+    if ispc
+        % cmd.exe strips the first and the last quote of a command that
+        % has more than two, so the whole command gets a pair of its own
+        command = '"' + command + '"';
+    end
+    [status, output] = system(char(command));
     if status ~= 0
         error('SHAREbrain:ReadWithNeo:ReadFailed', ...
             'Neo could not read "%s" as a %s file:\n%s', filePath, fileFormat, strtrim(output))
@@ -37,6 +42,18 @@ function block = readWithNeo(filePath, fileFormat)
 
     S = load(matFile);
     block = S.block;
+end
+
+function text = quoteForShell(text)
+%quoteForShell Quote an argument so that the shell passes it on unchanged
+    if ispc
+        % A Windows file name cannot hold a double quote
+        text = '"' + text + '"';
+    else
+        % Nothing is expanded in single quotes; a single quote itself is
+        % closed, escaped and reopened
+        text = "'" + replace(text, "'", "'\''") + "'";
+    end
 end
 
 function deleteIfFile(filePath)

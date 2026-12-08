@@ -13,7 +13,8 @@ classdef ABF < nansen.dataio.FileAdapter
 %       ChannelUnits - 1 x channels string with the units of the channels
 %       StartTime    - Date and time the acquisition started, without a
 %                      time zone; NaT when the header records no date
-%       Header       - The header struct returned by abfload
+%       Header       - The header struct returned by abfload, with the
+%                      start date lFileStartDate added for ABF 1 files
 %
 %   The file is read by abfload, written by Harald Hentschke and Forrest
 %   Collman, which is in the private folder with its BSD licence.
@@ -31,15 +32,19 @@ classdef ABF < nansen.dataio.FileAdapter
             [samples, samplingIntervalMicroseconds, header] = abfload(obj.Filename, ...
                 'channels', 'a', 'sweeps', 'a', 'doDispInfo', false);
 
-            % abfload gives channel names and units as a cell array for
-            % ABF 2 files and as a padded char matrix for ABF 1 files
+            import nansen.module.sharebrain.fileadapter.ABFHeader
+            header = ABFHeader.addAbf1StartDate(header, obj.Filename);
+
             data = struct( ...
-                'Data', samples, ...
+                'Data', [], ...
                 'SamplingRate', 1e6 / samplingIntervalMicroseconds, ...
                 'ChannelNames', reshape(strtrim(string(header.recChNames)), 1, []), ...
                 'ChannelUnits', reshape(strtrim(string(header.recChUnits)), 1, []), ...
-                'StartTime', nansen.module.sharebrain.fileadapter.ABFHeader.summarizeHeader(header).StartTime, ...
+                'StartTime', ABFHeader.summarizeHeader(header).StartTime, ...
                 'Header', header);
+            % Assigned here because struct() would make a struct array of
+            % the cell array that a variable-length recording gives
+            data.Data = samples;
         end
     end
 end

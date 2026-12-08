@@ -14,11 +14,13 @@ function bidsFilename = createBidsFilename(bidsEntities, bidsSuffix, fileExtensi
 %   order it has in the struct.
 %
 %   A value may hold any character except the separators "_" and "-",
-%   which would make the name ambiguous to parse. A numeric value is
-%   written as digits.
+%   which would make the name ambiguous to parse. A numeric value must
+%   be a whole number that is not negative, and is written with all its
+%   digits.
 %
 %   Errors:
-%     SHAREbrain:BIDS:InvalidEntityValue - A value holds "_" or "-".
+%     SHAREbrain:BIDS:InvalidEntityValue - A value holds "_" or "-", or is
+%                                          a number that is not whole.
 %     SHAREbrain:BIDS:InvalidSuffix      - The suffix is empty or holds "_".
 %
 %   See also createEmptyBidsEntities, sessionFilePath
@@ -70,8 +72,12 @@ function text = toText(value)
     elseif isnumeric(value) || islogical(value)
         if ~isscalar(value) || ismissing(value)
             text = string(missing);
+        elseif value ~= round(value) || value < 0 || isinf(value)
+            error("SHAREbrain:BIDS:InvalidEntityValue", ...
+                "A numeric BIDS entity value must be a whole number that is not negative, but was %g.", ...
+                value)
         else
-            text = string(sprintf('%g', value));
+            text = string(sprintf('%.0f', value));
         end
     else
         text = string(value);

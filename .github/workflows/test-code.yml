@@ -86,6 +86,10 @@ jobs:
             addpath(fullfile(pwd, "tools", "tasks"));
             results = testToolbox();
             assertSuccess(results);
+            % A test that an assumption filtered out did not run. Here
+            % everything the tests need is installed, so that is a failure.
+            incomplete = string({results([results.Incomplete]).Name});
+            assert(isempty(incomplete), "Tests that did not run: " + strjoin(incomplete, ", "))
 
       - name: Upload coverage report
         if: always()

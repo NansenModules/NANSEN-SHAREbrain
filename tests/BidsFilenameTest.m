@@ -46,6 +46,22 @@ classdef BidsFilenameTest < matlab.unittest.TestCase
             testCase.verifyEqual(name, "sub-7_run-12_ophys.h5")
         end
 
+        function testLargeNumberKeepsAllDigits(testCase)
+            entities = struct('sub', 1, 'ses', 20260101);
+
+            name = nansen.module.sharebrain.utility.bids.createBidsFilename(entities, "ophys");
+
+            testCase.verifyEqual(name, "sub-1_ses-20260101_ophys.nwb")
+        end
+
+        function testNumberThatIsNotWholeIsRefused(testCase)
+            for value = [1.5, -1, Inf]
+                testCase.verifyError( ...
+                    @() nansen.module.sharebrain.utility.bids.createBidsFilename(struct('run', value), "ophys"), ...
+                    "SHAREbrain:BIDS:InvalidEntityValue")
+            end
+        end
+
         function testPlusSignIsAllowedInValue(testCase)
             entities = struct('sub', "01", 'cohort', "WT+JV");
 
@@ -69,6 +85,8 @@ classdef BidsFilenameTest < matlab.unittest.TestCase
         end
 
         function testSessionFilePathUsesSessionFolder(testCase)
+            % The stub, like a NANSEN session, errors for a session folder
+            % that does not exist unless it is asked to create it
             session = SessionStub();
 
             filePath = nansen.module.sharebrain.utility.bids.sessionFilePath(session, @namingRule);
