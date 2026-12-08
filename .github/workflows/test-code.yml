@@ -1,0 +1,70 @@
+name: Test code
+
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - '*md'
+  pull_request:
+    paths-ignore:
+      - '*md'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # NANSEN ref to test against. The module needs nansen.dataio.RemoteFileSource
+  # from VervaekeLab/NANSEN#148; set this to main once that is merged.
+  NANSEN_REF: session-remote-file-download
+
+jobs:
+  test-code:
+    name: Run tests with code coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check out NANSEN
+        uses: actions/checkout@v4
+        with:
+          repository: VervaekeLab/NANSEN
+          ref: ${{ env.NANSEN_REF }}
+          path: .nansen
+
+      - name: Start virtual display server
+        run: |
+          sudo apt-get install -y xvfb
+          Xvfb :99 &
+          echo "DISPLAY=:99" >> $GITHUB_ENV
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v2
+        with:
+          release: latest
+          cache: true
+          products: Image_Processing_Toolbox
+
+      - name: Install MatBox
+        uses: ehennestad/matbox-actions/install-matbox@main
+
+      - name: Run tests
+        uses: matlab-actions/run-command@v2
+        with:
+          command: |
+            nansenFolder = fullfile(pwd, ".nansen");
+            matbox.installRequirements(nansenFolder, "AgreeToLicenses", true);
+            addpath(genpath(fullfile(nansenFolder, "code")));
+            addpath(genpath(fullfile(nansenFolder, "tests")));
+            addpath(fullfile(pwd, "tools", "tasks"));
+            results = testToolbox();
+            assertSuccess(results);
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: reports
